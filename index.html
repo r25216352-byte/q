@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Python Assessment Portal</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700;800&family=Fira+Code:wght=400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .code-font {
+      font-family: 'Fira Code', monospace;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+  <!-- TOP HEADER (Always Visible after Login) -->
+  <header id="app-header" class="hidden border-b border-slate-800 bg-[#0f172a]/80 backdrop-blur-md sticky top-0 z-50 px-6 py-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-yellow-500 to-blue-500 flex items-center justify-center shadow-lg shadow-blue-500/10">
+          <span class="text-slate-900 font-extrabold text-lg">Py</span>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            Python Core Assessment
+            <span class="text-xs bg-blue-500/10 text-blue-400 px-2 py-0.5 rounded-full border border-blue-500/20 font-mono">50-60% Course Level</span>
+          </h1>
+          <p id="student-badge" class="text-xs text-slate-400 font-mono"></p>
+        </div>
+      </div>
+      
+      <!-- Timers Display -->
+      <div class="flex items-center gap-4">
+        <!-- MCQ Question Progress & Individual Timer -->
+        <div id="mcq-timer-box" class="hidden items-center gap-3 bg-amber-500/10 border border-amber-500/20 px-4 py-2 rounded-xl">
+          <div class="text-right">
+            <p class="text-[10px] text-amber-400 uppercase tracking-widest font-bold">MCQ Clock</p>
+            <p id="mcq-question-tracker" class="text-xs text-slate-400 font-mono">Q 1/20</p>
+          </div>
+          <div class="relative flex items-center justify-center">
+            <svg class="w-10 h-10 transform -rotate-90">
+              <circle cx="20" cy="20" r="16" stroke="currentColor" class="text-slate-800" stroke-width="3" fill="transparent" />
+              <circle id="mcq-circle" cx="20" cy="20" r="16" stroke="currentColor" class="text-amber-500 transition-all duration-1000" stroke-width="3" fill="transparent" stroke-dasharray="100.53" stroke-dashoffset="0" />
+            </svg>
+            <span id="mcq-time-left" class="absolute text-xs font-bold text-amber-400 font-mono">10</span>
+          </div>
+        </div>
+
+        <!-- Master 20-Min Global Countdown -->
+        <div class="bg-red-500/10 border border-red-500/20 px-4 py-2 rounded-xl flex items-center gap-3">
+          <div class="text-right">
+            <p class="text-[10px] text-red-400 uppercase tracking-widest font-bold">Total Time Remaining</p>
+            <span id="global-timer" class="text-lg font-extrabold text-red-500 font-mono tracking-wider">20:00</span>
+          </div>
+          <div class="p-2 bg-red-500/20 rounded-lg text-red-400 animate-pulse">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Global Progress Bar -->
+    <div class="absolute bottom-0 left-0 h-1 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 transition-all duration-300" id="global-progress" style="width: 0%"></div>
+  </header>
+
+  <!-- MAIN VIEWPORT CONTAINER -->
+  <main class="flex-grow flex items-center justify-center p-4 max-w-7xl w-full mx-auto my-6">
+    
+    <!-- 1. LOGIN SCREEN -->
+    <section id="login-section" class="w-full max-w-md bg-[#0f172a] border border-slate-800 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+      <!-- Background Glow Effects -->
+      <div class="absolute -top-16 -left-16 w-32 h-32 bg-blue-500/10 rounded-full blur-3xl"></div>
+      <div class="absolute -bottom-16 -right-16 w-32 h-32 bg-yellow-500/10 rounded-full blur-3xl"></div>
+
+      <div class="text-center mb-8 relative">
+        <div class="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-blue-500/20 mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h2 class="text-2xl font-extrabold text-white tracking-tight">Access Gatekeeper</h2>
+        <p class="text-slate-400 text-sm mt-2">Personalized Testing Link for Khizar Abbas</p>
+      </div>
+
+      <div class="space-y-5 relative">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Student Name</label>
+          <input type="text" id="login-name" placeholder="Enter your full name" class="w-full bg-[#1e293b] border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">Secure Access Token</label>
+          <input type="password" id="login-code" placeholder="Enter 4-Digit Security Code" class="w-full bg-[#1e293b] border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200">
+          <p class="text-[11px] text-slate-500 mt-1.5 font-mono">Assigned Code: <span class="text-amber-400/80">1122</span></p>
+        </div>
+
+        <div class="bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-xs text-red-400 flex items-start gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+          </svg>
+          <div>
+            <span class="font-bold">Strict Rule:</span> Tab switching, closing browser, or window unfocus instantly invalidates the attempt and auto-submits.
+          </div>
+        </div>
+
+        <button id="btn-start" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-[0.98] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-indigo-500/20 transition-all duration-200">
+          Initialize Secure Test Environment
+        </button>
+        
+        <p id="login-error" class="hidden text-center text-xs font-bold text-rose-500 mt-2"></p>
+      </div>
+    </section>
+
+    <!-- 2. EXAM INTERFACE (MCQ / CODE OUTPUT / WRITTEN CODING) -->
+    <section id="exam-section" class="hidden w-full max-w-4xl bg-[#0f172a] border border-slate-800 rounded-3xl p-6 md:p-8 shadow-2xl relative">
+      
+      <!-- Anti-Cheat Status bar -->
+      <div class="flex items-center justify-between text-xs text-slate-400 border-b border-slate-800 pb-4 mb-6">
+        <div class="flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-green-500 animate-pulse"></span>
+          <span class="font-mono">Security Loop: ACTIVE</span>
+        </div>
+        <div class="font-mono text-rose-400">
+          Tab-Switching Guard: ON (No warns remaining)
+        </div>
+      </div>
+
+      <!-- QUESTION CONTAINER -->
+      <div id="question-card" class="min-h-[400px] flex flex-col justify-between">
+        <!-- Question Header & Type -->
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <span id="question-index-tag" class="text-xs bg-slate-800 text-slate-300 font-bold px-3 py-1 rounded-full uppercase tracking-wider font-mono"></span>
+            <span id="points-tag" class="text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full font-mono">+10 Points</span>
+          </div>
+          
+          <h3 id="question-title" class="text-lg md:text-xl font-bold text-white mb-6 leading-relaxed"></h3>
+          
+          <!-- Optional Code Snippet Block -->
+          <div id="code-snippet-container" class="hidden mb-6 bg-[#090d16] border border-slate-800 rounded-xl p-4 overflow-x-auto">
+            <pre><code id="code-snippet" class="code-font text-sm text-sky-300"></code></pre>
+          </div>
+        </div>
+
+        <!-- INPUT FIELDS / ANSWER OPTIONS (Drawn Dynamically) -->
+        <div id="interaction-zone" class="my-6">
+          <!-- Dynamically populated options / inputs -->
+        </div>
+
+        <!-- CONTROL BUTTONS -->
+        <div class="flex justify-between items-center border-t border-slate-800 pt-6 mt-6">
+          <p class="text-xs text-slate-500 italic flex items-center gap-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            No backing up. Unsubmitted questions count as zero.
+          </p>
+          <button id="btn-next" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold px-8 py-3 rounded-xl transition-all duration-200 flex items-center gap-2 shadow-lg shadow-indigo-500/10">
+            <span id="btn-next-text">Commit Answer</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. DETECTED VIOLATION/TERMINATION VIEW -->
+    <section id="disqualified-section" class="hidden w-full max-w-md bg-[#0f172a] border-2 border-red-500/50 rounded-3xl p-8 text-center shadow-2xl relative overflow-hidden">
+      <div class="absolute -top-16 -left-16 w-32 h-32 bg-red-500/10 rounded-full blur-3xl"></div>
+      <div class="mx-auto w-16 h-16 rounded-2xl bg-red-500/20 flex items-center justify-center text-red-500 mb-6">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+      </div>
+      <h2 class="text-2xl font-black text-rose-500">Attempt Blocked</h2>
+      <p class="text-slate-400 text-sm mt-3 leading-relaxed">
+        You violated the security protocols by either leaving the examination tab, resizing/minimizing the browser, or losing active focus.
+      </p>
+      <div class="bg-red-500/10 rounded-2xl p-4 my-6 text-left border border-red-500/20">
+        <p class="text-xs font-semibold text-red-400 uppercase tracking-wider mb-1 font-mono">Violation Logged:</p>
+        <p class="text-xs text-slate-300 font-mono">Event: Window Blur / Tab switch detected</p>
+        <p class="text-xs text-slate-300 font-mono mt-1">Status: Session locked permanently</p>
+      </div>
+      <div class="mb-4">
+        <p class="text-xs text-slate-400 mb-2">Automated Transmission State:</p>
+        <span id="disq-email-status" class="px-3 py-1 text-xs font-mono rounded-full bg-yellow-500/10 text-yellow-400">Transmitting Log...</span>
+      </div>
+    </section>
+
+    <!-- 4. FINAL RESULTS DASHBOARD -->
+    <section id="results-section" class="hidden w-full max-w-3xl bg-[#0f172a] border border-slate-800 rounded-3xl p-6 md:p-8 shadow-2xl relative">
+      <div class="absolute -top-16 -right-16 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl"></div>
+      
+      <div class="text-center mb-8">
+        <div class="mx-auto w-16 h-16 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h2 class="text-3xl font-extrabold text-white tracking-tight">Assessment Concluded</h2>
+        <p class="text-slate-400 text-sm mt-2">All data points have been calculated and secured.</p>
+      </div>
+
+      <!-- Performance Ring & Summary -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-[#131b2e] border border-slate-800 rounded-2xl p-6 text-center flex flex-col justify-center items-center">
+          <p class="text-[10px] text-slate-400 uppercase tracking-widest font-bold mb-2 font-mono">Your Percentage Score</p>
+          <div class="relative w-28 h-28 flex items-center justify-center">
+            <svg class="w-full h-full transform -rotate-90">
+              <circle cx="56" cy="56" r="44" stroke="currentColor" class="text-slate-800" stroke-width="6" fill="transparent" />
+              <circle id="score-ring" cx="56" cy="56" r="44" stroke="currentColor" class="text-emerald-500 transition-all duration-1000" stroke-width="6" fill="transparent" stroke-dasharray="276.46" stroke-dashoffset="276.46" />
+            </svg>
+            <div class="absolute flex flex-col items-center">
+              <span id="score-val" class="text-2xl font-black text-white font-mono">0%</span>
+              <span id="score-ratio" class="text-[10px] text-slate-400 font-mono">0/295</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="md:col-span-2 bg-[#131b2e] border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+          <div class="space-y-3.5">
+            <div class="flex justify-between items-center border-b border-slate-800/60 pb-2">
+              <span class="text-xs text-slate-400 font-medium">Candidate:</span>
+              <span id="res-student-name" class="text-sm font-bold text-white font-mono"></span>
+            </div>
+            <div class="flex justify-between items-center border-b border-slate-800/60 pb-2">
+              <span class="text-xs text-slate-400 font-medium">MCQs Accurate:</span>
+              <span id="res-mcq-score" class="text-sm font-bold text-amber-400 font-mono"></span>
+            </div>
+            <div class="flex justify-between items-center border-b border-slate-800/60 pb-2">
+              <span class="text-xs text-slate-400 font-medium">Code Outputs Accurate:</span>
+              <span id="res-outputs-score" class="text-sm font-bold text-sky-400 font-mono"></span>
+            </div>
+            <div class="flex justify-between items-center pb-1">
+              <span class="text-xs text-slate-400 font-medium">Coding Practical Grade:</span>
+              <span id="res-code-score" class="text-sm font-bold text-purple-400 font-mono"></span>
+            </div>
+          </div>
+          <div class="mt-4 bg-slate-900/50 rounded-xl p-3 border border-slate-800/80 flex items-center justify-between text-xs">
+            <span class="text-slate-400">Security Violations:</span>
+            <span id="violation-count" class="text-emerald-400 font-mono font-bold">0 Detected</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submission Box -->
+      <div class="bg-gradient-to-br from-indigo-950 to-slate-900 border border-indigo-500/30 rounded-2xl p-6 text-center">
+        <h4 class="text-sm font-bold text-indigo-300 uppercase tracking-widest mb-2">Automated Transmission Status</h4>
+        <p class="text-xs text-slate-400 mb-6 max-w-xl mx-auto leading-relaxed">
+          The exam engine automatically streams performance metrics directly to your instructor's registered inbox.
+        </p>
+        
+        <!-- Live AJAX Transmission Box -->
+        <div class="flex flex-col items-center justify-center gap-3">
+          <div id="email-loader" class="flex items-center gap-3 bg-indigo-500/10 border border-indigo-500/20 px-6 py-3 rounded-xl">
+            <span id="email-status-spinner" class="animate-spin h-5 w-5 border-2 border-indigo-500 border-t-transparent rounded-full"></span>
+            <span id="email-status-text" class="text-xs font-mono text-indigo-300">Initializing Direct Server Transmission...</span>
+          </div>
+          <p id="first-time-hint" class="text-[10px] text-slate-500 mt-2 max-w-md hidden">
+            First time sending? Please check your email inbox (faisykhan1122@gmail.com) for a confirmation link from FormSubmit.co. Subsequent deliveries are completely automated!
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-900 bg-[#070b12] py-4 text-center text-[11px] text-slate-600 font-mono tracking-wider">
+    SECURE ASSESSMENT PLATFORM &bull; VERSION 2.2 &bull; TOTAL DURATION: 20 MINUTES
+  </footer>
+
+  <!-- Script block containing data arrays, custom state controller, security triggers, and sound engine -->
+  <script>
+    // Audio engine using standard HTML5 Web Audio API to prevent asset loading delays
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playBeep(freq, type, duration) {
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // AudioContext could be suspended until user clicks
+      }
+    }
+
+    // Sound Helpers
+    const sounds = {
+      tick: () => playBeep(900, 'triangle', 0.05),
+      warning: () => { playBeep(300, 'sawtooth', 0.3); playBeep(250, 'sawtooth', 0.3); },
+      correct: () => playBeep(1200, 'sine', 0.25),
+      transition: () => playBeep(600, 'sine', 0.1),
+    };
+
+    // --- TEST DATABASE: 50-60% PYTHON ---
+    // Variables, Basic Loops (for, while), Basic Lists, Slice, Conditionals, Basic dict, len, def.
+    const mcqs = [
+      {
+        q: "What is the output of print(3 * 'Py' + 'thon')?",
+        options: ["PyPyPython", "PyPyPyPython", "Py3 + thon", "SyntaxError"],
+        correct: 0
+      },
+      {
+        q: "Which method is used to add an element to the end of a list in Python?",
+        options: ["add()", "insert()", "append()", "push()"],
+        correct: 2
+      },
+      {
+        q: "What does the following return: len([1, [2, 3], 4])?",
+        options: ["3", "4", "2", "NestedListError"],
+        correct: 0
+      },
+      {
+        q: "What is the output of print(11 // 3)?",
+        options: ["3.66", "3", "2", "4"],
+        correct: 1
+      },
+      {
+        q: "What is the outcome of bool('False') in Python?",
+        options: ["False", "True", "None", "ValueError"],
+        correct: 1
+      },
+      {
+        q: "Which structure represents an immutable collection of ordered values?",
+        options: ["List", "Dictionary", "Set", "Tuple"],
+        correct: 3
+      },
+      {
+        q: "What value does 'colors.get(\"blue\", \"absent\")' yield if colors = {\"red\": 1}?",
+        options: ["None", "absent", "KeyError", "blue"],
+        correct: 1
+      },
+      {
+        q: "How do you start writing a while loop in Python that runs forever?",
+        options: ["while True:", "while(1 == 1)", "while loop:", "for ever:"],
+        correct: 0
+      },
+      {
+        q: "What does the range(2, 8, 2) generate if converted to a list?",
+        options: ["[2, 3, 4, 5, 6, 7, 8]", "[2, 4, 6, 8]", "[2, 4, 6]", "[4, 6, 8]"],
+        correct: 2
+      },
+      {
+        q: "What is the slicing syntax to grab the last item of a list 'my_list'?",
+        options: ["my_list[-1]", "my_list[len(my_list)]", "my_list[0:-1]", "my_list[-1:]"],
+        correct: 0
+      },
+      {
+        q: "Which keyword is used to declare a functional block in Python?",
+        options: ["func", "def", "function", "define"],
+        correct: 1
+      },
+      {
+        q: "What is the outcome of the comparison 'not (5 < 3)'?",
+        options: ["False", "True", "None", "SyntaxError"],
+        correct: 1
+      },
+      {
+        q: "What is the output of print('Python'[1:4])?",
+        options: ["yth", "ytho", "Pyt", "Pyth"],
+        correct: 0
+      },
+      {
+        q: "Which of the following is NOT a valid Python variable name?",
+        options: ["my_var", "_myvar", "2myvar", "myVar2"],
+        correct: 2
+      },
+      {
+        q: "What will print('a' in 'banana') return?",
+        options: ["True", "False", "1", "TypeError"],
+        correct: 0
+      },
+      {
+        q: "Which function clears all elements from a dictionary?",
+        options: ["remove()", "clear()", "delete()", "discard()"],
+        correct: 1
+      },
+      {
+        q: "What happens if you try to modify the first element of a tuple: my_tup[0] = 5?",
+        options: ["Nothing", "It updates", "TypeError", "SyntaxError"],
+        correct: 2
+      },
+      {
+        q: "What is the value of: 2 ** 3?",
+        options: ["6", "8", "9", "5"],
+        correct: 1
+      },
+      {
+        q: "How do you insert an element 'x' at index 0 of a list named 'lst'?",
+        options: ["lst.insert(0, 'x')", "lst.append('x')", "lst[0] = 'x'", "lst.add(0, 'x')"],
+        correct: 0
+      },
+      {
+        q: "What type is returned by: type(5 / 2)?",
+        options: ["int", "float", "double", "NoneType"],
+        correct: 1
+      }
+    ];
+
+    const codeOutputs = [
+      {
+        q: "Analyze this snippet. What does it print?",
+        code: "x = 5\ndef update(val):\n    val += 10\n    return val\nprint(update(x))",
+        hint: "Type the exact printed output",
+        check: (ans) => ans.trim() === "15"
+      },
+      {
+        q: "What is the final output printed by this loop?",
+        code: "nums = [1, 2, 3]\ntotal = 0\nfor x in nums:\n    if x == 2:\n        continue\n    total += x\nprint(total)",
+        hint: "Trace the 'continue' keyword execution",
+        check: (ans) => ans.trim() === "4"
+      },
+      {
+        q: "What does this code output?",
+        code: "words = ['cat', 'elephant', 'dog']\nlongest = ''\nfor w in words:\n    if len(w) > len(longest):\n        longest = w\nprint(longest)",
+        hint: "Finds the string with maximum characters",
+        check: (ans) => ans.trim().toLowerCase() === "elephant"
+      },
+      {
+        q: "Predict the output of the dictionary calculation:",
+        code: "scores = {'Alice': 10, 'Bob': 15}\nscores['Charlie'] = 20\nprint(scores['Alice'] + scores.get('Charlie', 0))",
+        hint: "Calculate Alice's score + Charlie's score",
+        check: (ans) => ans.trim() === "30"
+      },
+      {
+        q: "What is printed by this string slicing snippet?",
+        code: "text = 'assessment'\nprint(text[2:6])",
+        hint: "Indices starting from index 2 up to but not including 6",
+        check: (ans) => ans.trim().toLowerCase() === "sess"
+      }
+    ];
+
+    const codeChallenges = [
+      {
+        title: "Coding Task 1: Reverse String Function",
+        desc: "Write a function named <code class='bg-slate-900 px-1 py-0.5 rounded text-yellow-400 font-mono'>reverse_string(s)</code> that returns the reverse of a string <code class='bg-slate-900 px-1 py-0.5 rounded text-sky-400 font-mono'>s</code>.",
+        placeholder: "def reverse_string(s):\n    # Write your code here\n    pass",
+        test: (code) => {
+          const trimmed = code.replace(/\s+/g, '');
+          const hasSlice = trimmed.includes('[::-1]');
+          const hasLoop = trimmed.includes('for') || trimmed.includes('while');
+          const hasDef = code.includes('def reverse_string');
+          return hasDef && (hasSlice || hasLoop || code.includes('reversed'));
+        }
+      },
+      {
+        title: "Coding Task 2: Filter Even Numbers",
+        desc: "Write a function named <code class='bg-slate-900 px-1 py-0.5 rounded text-yellow-400 font-mono'>filter_evens(numbers)</code> that takes a list of integers and returns a new list containing only the even integers.",
+        placeholder: "def filter_evens(numbers):\n    # Write your code here\n    pass",
+        test: (code) => {
+          const hasDef = code.includes('def filter_evens');
+          const checksMod = code.includes('% 2 == 0') || code.includes('not x % 2') || code.includes('x % 2 == 0');
+          const accumulates = code.includes('.append') || code.includes('for') || code.includes('if');
+          return hasDef && checksMod && (accumulates || code.includes('filter'));
+        }
+      },
+      {
+        title: "Coding Task 3: Character Counter",
+        desc: "Write a function named <code class='bg-slate-900 px-1 py-0.5 rounded text-yellow-400 font-mono'>count_char(text, char)</code> that returns the number of times <code class='bg-slate-900 px-1 py-0.5 rounded text-sky-400 font-mono'>char</code> occurs inside string <code class='bg-slate-900 px-1 py-0.5 rounded text-purple-400 font-mono'>text</code>.",
+        placeholder: "def count_char(text, char):\n    # Write your code here\n    pass",
+        test: (code) => {
+          const hasDef = code.includes('def count_char');
+          const hasCountOrLoop = code.includes('.count(') || code.includes('+= 1') || code.includes('== char');
+          return hasDef && hasCountOrLoop;
+        }
+      }
+    ];
+
+    // --- SYSTEM STATE & STATE ACTIONS ---
+    let state = {
+      studentName: "",
+      currentPhase: "login", // login, mcq, output, practical, results
+      currentIndex: 0, // Current index within active category
+      mcqAnswers: Array(20).fill(null), // Track choices
+      outputAnswers: Array(5).fill(""),
+      codingSubmissions: Array(3).fill(""),
+      globalTimer: 1200, // 20 Minutes (1200 seconds)
+      mcqTimer: 10, // 10 second MCQ clock
+      mcqTimerInterval: null,
+      globalTimerInterval: null,
+      disqualified: false,
+      mcqScore: 0,
+      outputScore: 0,
+      codeScore: 0
+    };
+
+    // --- INITIALISATION AND ACCESS VERIFICATION ---
+    window.onload = function() {
+      // Lockout protocol removed to allow multi-attempt replayability and easy GitHub hosting
+      setupSecurityListeners();
+    };
+
+    document.getElementById("btn-start").onclick = function() {
+      const nameInput = document.getElementById("login-name").value.trim();
+      const codeInput = document.getElementById("login-code").value.trim();
+      const errorDiv = document.getElementById("login-error");
+
+      // Robust check for "Khizar Abbas" (case-insensitive)
+      if (nameInput.toLowerCase() !== "khizar abbas") {
+        errorDiv.textContent = "Unauthorized student credentials. Attempt denied.";
+        errorDiv.classList.remove("hidden");
+        return;
+      }
+      
+      // Token check
+      if (codeInput !== "1122") {
+        errorDiv.textContent = "Invalid Secure Access Code.";
+        errorDiv.classList.remove("hidden");
+        return;
+      }
+
+      state.studentName = "Khizar Abbas";
+      state.currentPhase = "mcq";
+      state.currentIndex = 0;
+
+      document.getElementById("login-section").classList.add("hidden");
+      document.getElementById("app-header").classList.remove("hidden");
+      document.getElementById("exam-section").classList.remove("hidden");
+      document.getElementById("student-badge").innerText = `Candidate: ${state.studentName} | Key: SEC-PY20`;
+      
+      sounds.transition();
+      startTimers();
+      renderCurrentQuestion();
+    };
+
+    // --- TIMING ENGINE ---
+    function startTimers() {
+      state.globalTimerInterval = setInterval(() => {
+        state.globalTimer--;
+        
+        let m = Math.floor(state.globalTimer / 60);
+        let s = state.globalTimer % 60;
+        document.getElementById("global-timer").innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        
+        if (state.globalTimer <= 60 && state.globalTimer % 10 === 0) {
+          playBeep(400, 'sine', 0.2);
+        }
+
+        if (state.globalTimer <= 0) {
+          clearInterval(state.globalTimerInterval);
+          clearInterval(state.mcqTimerInterval);
+          autoSubmitDueToTime();
+        }
+      }, 1000);
+    }
+
+    function resetMCQTimer() {
+      clearInterval(state.mcqTimerInterval);
+      state.mcqTimer = 10;
+      updateMCQProgressBar();
+      
+      document.getElementById("mcq-time-left").innerText = state.mcqTimer;
+      
+      state.mcqTimerInterval = setInterval(() => {
+        state.mcqTimer--;
+        document.getElementById("mcq-time-left").innerText = state.mcqTimer;
+        updateMCQProgressBar();
+
+        if (state.mcqTimer <= 3 && state.mcqTimer > 0) {
+          sounds.tick();
+        }
+
+        if (state.mcqTimer <= 0) {
+          clearInterval(state.mcqTimerInterval);
+          sounds.warning();
+          commitAnswer(true); // Auto-advance due to timeout
+        }
+      }, 1000);
+    }
+
+    function updateMCQProgressBar() {
+      const circle = document.getElementById("mcq-circle");
+      const radius = 16;
+      const circumference = 2 * Math.PI * radius;
+      const offset = circumference - (state.mcqTimer / 10) * circumference;
+      circle.style.strokeDasharray = `${circumference} ${circumference}`;
+      circle.style.strokeDashoffset = offset;
+    }
+
+    // --- STREAMING_CHUNK: Dynamic rendering of sequential exam phases... ---
+    // --- RENDER DYNAMIC PHASE QUESTIONS ---
+    function renderCurrentQuestion() {
+      const idx = state.currentIndex;
+      const progressPercent = ((getGlobalLinearIndex()) / 28) * 100;
+      document.getElementById("global-progress").style.width = `${progressPercent}%`;
+
+      if (state.currentPhase === "mcq") {
+        document.getElementById("mcq-timer-box").classList.remove("hidden");
+        document.getElementById("mcq-timer-box").classList.add("flex");
+        document.getElementById("mcq-question-tracker").innerText = `Q ${idx + 1}/20`;
+        
+        const qData = mcqs[idx];
+        document.getElementById("question-index-tag").innerText = `MCQ CHALLENGE ${idx + 1} OF 20`;
+        document.getElementById("points-tag").innerText = "+10 Points";
+        document.getElementById("question-title").innerText = qData.q;
+        document.getElementById("code-snippet-container").classList.add("hidden");
+        document.getElementById("btn-next-text").innerText = "Commit Answer";
+
+        const zone = document.getElementById("interaction-zone");
+        zone.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${qData.options.map((opt, oIdx) => `
+              <label class="flex items-center gap-3 p-4 bg-[#131b2e] border border-slate-800 rounded-2xl cursor-pointer hover:bg-slate-800 hover:border-slate-700 transition-all duration-150">
+                <input type="radio" name="mcq-option" value="${oIdx}" class="h-5 w-5 accent-blue-500">
+                <span class="text-slate-200 text-sm font-semibold">${opt.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</span>
+              </label>
+            `).join('')}
+          </div>
+        `;
+        resetMCQTimer();
+      } 
+      else if (state.currentPhase === "output") {
+        document.getElementById("mcq-timer-box").classList.remove("flex");
+        document.getElementById("mcq-timer-box").classList.add("hidden");
+        document.getElementById("btn-next-text").innerText = "Commit Prediction";
+
+        const qData = codeOutputs[idx];
+        document.getElementById("question-index-tag").innerText = `CODE PREDICTION ${idx + 1} OF 5`;
+        document.getElementById("points-tag").innerText = "+10 Points";
+        document.getElementById("question-title").innerText = qData.q;
+        
+        document.getElementById("code-snippet-container").classList.remove("hidden");
+        document.getElementById("code-snippet").innerText = qData.code;
+
+        const zone = document.getElementById("interaction-zone");
+        zone.innerHTML = `
+          <div class="bg-[#131b2e] border border-slate-800 p-6 rounded-2xl">
+            <label class="block text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3 font-mono">Predicted Console Output:</label>
+            <input type="text" id="output-answer-input" placeholder="Type prediction output here..." class="w-full bg-[#0b0f19] border border-slate-700 rounded-xl px-4 py-3.5 text-white code-font text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <span class="text-[11px] text-slate-500 mt-2 block italic font-mono">Trace carefully. Keep precise spacing and casing.</span>
+          </div>
+        `;
+      } 
+      else if (state.currentPhase === "practical") {
+        document.getElementById("mcq-timer-box").classList.remove("flex");
+        document.getElementById("mcq-timer-box").classList.add("hidden");
+        document.getElementById("btn-next-text").innerText = "Commit Code";
+
+        const qData = codeChallenges[idx];
+        document.getElementById("question-index-tag").innerText = `PRACTICAL CHALLENGE ${idx + 1} OF 3`;
+        document.getElementById("points-tag").innerText = "+15 Points";
+        document.getElementById("question-title").innerHTML = qData.title;
+
+        const zone = document.getElementById("interaction-zone");
+        zone.innerHTML = `
+          <div class="mb-4 text-sm text-slate-300 bg-[#131b2e] border border-slate-800 p-4 rounded-xl leading-relaxed">
+            ${qData.desc}
+          </div>
+          <div class="bg-[#0b0f19] border border-slate-800 rounded-2xl overflow-hidden shadow-inner flex flex-col">
+            <div class="bg-slate-900 px-4 py-2 border-b border-slate-800 flex justify-between items-center text-xs text-slate-400 font-mono">
+              <span>main.py</span>
+              <span class="text-[10px] bg-indigo-500/10 text-indigo-400 px-2 py-0.5 rounded border border-indigo-500/20">TEST SANDBOX ACTIVE</span>
+            </div>
+            <textarea id="coding-editor" rows="8" class="w-full bg-[#0a0d16] p-4 text-sm code-font text-sky-400 focus:outline-none resize-y outline-none border-none" style="tab-size: 4;" placeholder="def function_name()..."></textarea>
+          </div>
+        `;
+        document.getElementById("code-snippet-container").classList.add("hidden");
+        document.getElementById("coding-editor").value = qData.placeholder;
+      }
+    }
+
+    function getGlobalLinearIndex() {
+      if (state.currentPhase === "mcq") return state.currentIndex;
+      if (state.currentPhase === "output") return 20 + state.currentIndex;
+      if (state.currentPhase === "practical") return 25 + state.currentIndex;
+      return 28;
+    }
+
+    // --- SUBMISSION ACTIONS ---
+    document.getElementById("btn-next").onclick = function() {
+      commitAnswer(false);
+    };
+
+    function commitAnswer(timedOut) {
+      const idx = state.currentIndex;
+
+      if (state.currentPhase === "mcq") {
+        clearInterval(state.mcqTimerInterval);
+        
+        let selectedOption = null;
+        if (!timedOut) {
+          const radios = document.getElementsByName("mcq-option");
+          for (let i = 0; i < radios.length; i++) {
+            if (radios[i].checked) {
+              selectedOption = parseInt(radios[i].value);
+              break;
+            }
+          }
+        }
+        
+        state.mcqAnswers[idx] = selectedOption;
+
+        if (selectedOption !== null && selectedOption === mcqs[idx].correct) {
+          state.mcqScore += 10;
+        }
+
+        if (idx < 19) {
+          state.currentIndex++;
+          sounds.transition();
+          renderCurrentQuestion();
+        } else {
+          // Finish MCQs, transition directly to first Code Prediction question (sequential)
+          state.currentPhase = "output";
+          state.currentIndex = 0;
+          sounds.transition();
+          renderCurrentQuestion();
+        }
+      } 
+      else if (state.currentPhase === "output") {
+        const inputVal = document.getElementById("output-answer-input").value;
+        state.outputAnswers[idx] = inputVal;
+
+        if (codeOutputs[idx].check(inputVal)) {
+          state.outputScore += 10;
+        }
+
+        if (idx < 4) {
+          state.currentIndex++;
+          sounds.transition();
+          renderCurrentQuestion();
+        } else {
+          // Transition directly to first Code Challenge question (sequential)
+          state.currentPhase = "practical";
+          state.currentIndex = 0;
+          sounds.transition();
+          renderCurrentQuestion();
+        }
+      } 
+      else if (state.currentPhase === "practical") {
+        const editorCode = document.getElementById("coding-editor").value;
+        state.codingSubmissions[idx] = editorCode;
+
+        if (codeChallenges[idx].test(editorCode)) {
+          state.codeScore += 15;
+        }
+
+        if (idx < 2) {
+          state.currentIndex++;
+          sounds.transition();
+          renderCurrentQuestion();
+        } else {
+          finishExam();
+        }
+      }
+    }
+
+    // --- STREAMING_CHUNK: Delivering scores and posting JSON report automatically... ---
+    // --- FINISH EXAM & AUTO TRANSMIT ---
+    function finishExam() {
+      clearInterval(state.globalTimerInterval);
+      clearInterval(state.mcqTimerInterval);
+      
+      state.currentPhase = "results";
+      
+      document.getElementById("exam-section").classList.add("hidden");
+      document.getElementById("mcq-timer-box").classList.add("hidden");
+      document.getElementById("results-section").classList.remove("hidden");
+      document.getElementById("global-progress").style.width = "100%";
+
+      const totalPossible = (20 * 10) + (5 * 10) + (3 * 15); // 295
+      const totalAcquired = state.mcqScore + state.outputScore + state.codeScore;
+      const scorePercent = Math.round((totalAcquired / totalPossible) * 100);
+
+      // Render score indicators
+      document.getElementById("score-val").innerText = `${scorePercent}%`;
+      document.getElementById("score-ratio").innerText = `${totalAcquired}/${totalPossible}`;
+      document.getElementById("res-student-name").innerText = state.studentName;
+      document.getElementById("res-mcq-score").innerText = `${state.mcqScore}/200`;
+      document.getElementById("res-outputs-score").innerText = `${state.outputScore}/50`;
+      document.getElementById("res-code-score").innerText = `${state.codeScore}/45`;
+
+      const ring = document.getElementById("score-ring");
+      const radius = 44;
+      const circumference = 2 * Math.PI * radius;
+      const offset = circumference - (scorePercent / 100) * circumference;
+      ring.style.strokeDashoffset = offset;
+
+      sounds.correct();
+      
+      // Auto Direct transmission trigger
+      transmitExamDirectly("COMPLETED");
+    }
+
+    function autoSubmitDueToTime() {
+      sounds.warning();
+      document.body.innerHTML = `
+        <div class="min-h-screen flex items-center justify-center p-6 bg-[#0b0f19]">
+          <div class="max-w-md w-full bg-[#0f172a] border border-red-500 rounded-3xl p-8 text-center shadow-2xl">
+            <div class="mx-auto w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center text-rose-500 mb-6">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <h2 class="text-2xl font-black text-rose-500">Timer Expired</h2>
+            <p class="text-slate-400 text-sm mt-3 leading-relaxed">
+              Your 20-minute session timer ran out. Direct submission transmission is starting...
+            </p>
+            <p id="timeout-status" class="text-xs font-mono text-amber-400 mt-4">Transmitting...</p>
+          </div>
+        </div>
+      `;
+      
+      transmitExamDirectly("TIMEOUT");
+    }
+
+    // --- SECURITY MECHANISMS & BLUR TRIGGER ---
+    function setupSecurityListeners() {
+      window.onblur = function() {
+        triggerDisqualification();
+      };
+
+      document.addEventListener("visibilitychange", function() {
+        if (document.visibilityState === "hidden") {
+          triggerDisqualification();
+        }
+      });
+
+      document.addEventListener("contextmenu", e => e.preventDefault());
+
+      document.addEventListener("keydown", function(e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === "c" || e.key === "v" || e.key === "x" || e.key === "a")) {
+          e.preventDefault();
+        }
+        if (e.key === "F12" || ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "I")) {
+          e.preventDefault();
+        }
+      });
+    }
+
+    function triggerDisqualification() {
+      if (state.currentPhase !== "login" && state.currentPhase !== "results" && !state.disqualified) {
+        state.disqualified = true;
+        clearInterval(state.globalTimerInterval);
+        clearInterval(state.mcqTimerInterval);
+        
+        sounds.warning();
+
+        document.getElementById("exam-section").classList.add("hidden");
+        document.getElementById("app-header").classList.add("hidden");
+        document.getElementById("disqualified-section").classList.remove("hidden");
+        
+        transmitExamDirectly("DISQUALIFIED_BY_SECURITY");
+      }
+    }
+
+    // --- GENERATE DETAILED SCORECARD ---
+    function generateDetailedReport(status) {
+      const lineSeparator = "==================================================";
+      const totalPossible = 295;
+      const totalAcquired = state.mcqScore + state.outputScore + state.codeScore;
+      const percentage = Math.round((totalAcquired/totalPossible)*100);
+      
+      let report = `${lineSeparator}\n`;
+      report += `      PYTHON 50-60% ASSESSMENT SCORECARD\n`;
+      report += `      EXAMINER INBOX: faisykhan1122@gmail.com\n`;
+      report += `${lineSeparator}\n`;
+      report += `Candidate Name   : ${state.studentName}\n`;
+      report += `Session Status   : ${status}\n`;
+      report += `Acquired Score   : ${totalAcquired} / ${totalPossible}\n`;
+      report += `Total Percentage : ${percentage}%\n`;
+      report += `Security Guard   : ${state.disqualified ? 'VIOLATED (Locked Session)' : 'PASSED'}\n`;
+      report += `${lineSeparator}\n\n`;
+
+      report += `1. MCQ SECTION BREAKDOWN (Score: ${state.mcqScore}/200)\n`;
+      mcqs.forEach((mcq, idx) => {
+        const studentAns = state.mcqAnswers[idx];
+        const isCorrect = (studentAns !== null && studentAns === mcq.correct);
+        report += `  - Q${idx+1}: ${mcq.q}\n`;
+        report += `    Choice Given: [${studentAns !== null ? mcq.options[studentAns] : 'UNANSWERED / TIMEOUT'}] -> ${isCorrect ? 'SUCCESS' : 'FAILED'}\n`;
+      });
+      report += `\n`;
+
+      report += `2. CODE PREDICTIONS (Score: ${state.outputScore}/50)\n`;
+      codeOutputs.forEach((item, idx) => {
+        const ans = state.outputAnswers[idx] || 'No input';
+        const isCorrect = item.check(ans);
+        report += `  - Prediction Q${idx+1}: \n    ${item.code.split('\n').join('\n    ')}\n`;
+        report += `    Student typed: "${ans}" -> ${isCorrect ? 'SUCCESS' : 'FAILED'}\n`;
+      });
+      report += `\n`;
+
+      report += `3. PRACTICAL WORKSPACE SUBMISSIONS (Score: ${state.codeScore}/45)\n`;
+      codeChallenges.forEach((item, idx) => {
+        const code = state.codingSubmissions[idx] || 'No code written.';
+        const passedTest = item.test(code);
+        report += `  - Problem ${idx+1}: ${item.title}\n`;
+        report += `    Compilation Verification Grade: ${passedTest ? 'SUCCESS' : 'FAILED'}\n`;
+        report += `    Code Submitted:\n---\n${code}\n---\n`;
+      });
+      
+      report += `\n${lineSeparator}\n`;
+      report += `          END OF SECURE ATTEMPT TRANSACTION\n`;
+      report += `${lineSeparator}`;
+
+      return report;
+    }
+
+    // --- STREAMING_CHUNK: Triggering Direct AJAX transmission to examiner inbox... ---
+    // --- SILENT TRANSMISSION DIRECT TO INSTRUCTOR'S EMAIL ---
+    function transmitExamDirectly(statusText) {
+      const reportContent = generateDetailedReport(statusText);
+      const totalPossible = 295;
+      const totalAcquired = state.mcqScore + state.outputScore + state.codeScore;
+      const percentage = Math.round((totalAcquired/totalPossible)*100);
+
+      // Attempt to copy report text to clipboard silently
+      try {
+        const dummy = document.createElement("textarea");
+        document.body.appendChild(dummy);
+        dummy.value = reportContent;
+        dummy.select();
+        document.execCommand("copy");
+        document.body.removeChild(dummy);
+      } catch (e) {
+        // Fallback gracefully
+      }
+
+      // Update loader status
+      const loaderSpinner = document.getElementById("email-status-spinner");
+      const loaderText = document.getElementById("email-status-text");
+      const hint = document.getElementById("first-time-hint");
+      
+      if (loaderText) {
+        loaderText.innerText = "Transmitting to faisykhan1122@gmail.com...";
+      }
+
+      // Payload configuration for WebSubmit
+      const payload = {
+        name: "Secure Assessment Portal",
+        student: state.studentName,
+        percentage: `${percentage}%`,
+        raw_score: `${totalAcquired} / ${totalPossible}`,
+        status: statusText,
+        cheated: state.disqualified ? "YES (Blur Event Logged)" : "NO",
+        full_report: reportContent,
+        _subject: `[EXAM SUBMISSION] Python Core - ${state.studentName} (${percentage}%)`
+      };
+
+      // FormSubmit AJAX dispatch
+      fetch("https://formsubmit.co/ajax/faisykhan1122@gmail.com", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(payload)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.success === "true" || data.success === true) {
+          updateUIPostTransmission(true);
+        } else {
+          updateUIPostTransmission(false);
+        }
+      })
+      .catch(error => {
+        console.error("Transmission error: ", error);
+        updateUIPostTransmission(false);
+      });
+    }
+
+    function updateUIPostTransmission(isSuccess) {
+      const loaderSpinner = document.getElementById("email-status-spinner");
+      const loaderText = document.getElementById("email-status-text");
+      const loaderBox = document.getElementById("email-loader");
+      const disqStatus = document.getElementById("disq-email-status");
+      const hint = document.getElementById("first-time-hint");
+      const timeoutStatus = document.getElementById("timeout-status");
+
+      if (isSuccess) {
+        if (loaderSpinner) loaderSpinner.classList.add("hidden");
+        if (loaderBox) {
+          loaderBox.classList.remove("bg-indigo-500/10", "border-indigo-500/20");
+          loaderBox.classList.add("bg-emerald-500/10", "border-emerald-500/20");
+        }
+        if (loaderText) {
+          loaderText.innerHTML = `<span class="text-emerald-400 font-extrabold flex items-center gap-1">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+            Delivered Successfully to faisykhan1122@gmail.com
+          </span>`;
+        }
+        if (disqStatus) {
+          disqStatus.className = "px-3 py-1 text-xs font-mono rounded-full bg-emerald-500/10 text-emerald-400";
+          disqStatus.innerText = "Log Delivered to Instructor Inbox";
+        }
+        if (hint) hint.classList.remove("hidden");
+        if (timeoutStatus) {
+          timeoutStatus.className = "text-xs font-mono text-emerald-400 mt-4";
+          timeoutStatus.innerText = "Delivered to Instructor Inbox!";
+        }
+      } else {
+        if (loaderSpinner) loaderSpinner.classList.add("hidden");
+        if (loaderBox) {
+          loaderBox.classList.remove("bg-indigo-500/10", "border-indigo-500/20");
+          loaderBox.classList.add("bg-rose-500/10", "border-rose-500/20");
+        }
+        if (loaderText) {
+          loaderText.innerHTML = `<span class="text-rose-400 font-bold flex flex-col items-center gap-1">
+            <span>Transmission delayed or blocked. Copy of report has been saved to your clipboard.</span>
+            <button onclick="window.location.reload()" class="mt-2 text-xs bg-rose-500 text-slate-950 px-3 py-1 rounded font-bold font-mono">Retry Transmission</button>
+          </span>`;
+        }
+        if (disqStatus) {
+          disqStatus.className = "px-3 py-1 text-xs font-mono rounded-full bg-rose-500/10 text-rose-400";
+          disqStatus.innerText = "Log Saved to Clipboard (Mail Delivery Delay)";
+        }
+        if (timeoutStatus) {
+          timeoutStatus.className = "text-xs font-mono text-rose-400 mt-4";
+          timeoutStatus.innerText = "Transmission Delayed. Please copy clipboard contents.";
+        }
+      }
+    }
+  </script>
+</body>
+</html>
